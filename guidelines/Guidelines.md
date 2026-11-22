@@ -1,142 +1,103 @@
 # SOFT MATTER Design System
 
-SOFT MATTER는 보이지 않는 압력을 부드러운 디지털 물성으로 번역하는 인터랙티브 전시형 인터페이스입니다. 이 문서는 `src/App.tsx`와 `src/index.css`에 구현된 규칙을 기준으로 합니다.
+SOFT MATTER는 FSR402 압력값을 숫자 중심 대시보드가 아니라 **형태가 눌리고 다시 복원되는 디지털 물질**로 번역하는 인터랙티브 웹 경험이다. 이 문서는 현재 구현인 `src/App.tsx`와 `src/index.css`를 기준으로 하며, 별도 명시가 없는 한 문서의 이름보다 실제 코드의 이름과 동작을 우선한다.
 
-## Design Principles
+## 1. 핵심 철학
 
-1. **Pressure becomes form.** 수치보다 물체의 변형이 압력의 첫 번째 표현이어야 합니다.
-2. **Material, not dashboard.** 카드 중심의 관리 화면 대신 넓은 여백과 단일 오브제를 중심으로 구성합니다.
-3. **Quiet precision.** 정보는 작고 정교하게 배치하며, 데이터 시각화가 오브제와 경쟁하지 않게 합니다.
-4. **Source honesty.** 실제 센서 데이터와 Preview 입력을 색, 라벨, 선 스타일로 명확히 분리합니다.
-5. **Responsive tactility.** 입력은 즉시 반응하되 스프링 보간으로 탄성과 관성을 느낄 수 있어야 합니다.
+1. **Pressure becomes form**: 압력은 먼저 오브제의 폭, 높이, 곡률, 그림자 변화로 읽혀야 한다.
+2. **Material, not dashboard**: 메인 경험은 카드나 수치 묶음이 아니라 하나의 큰 물성 오브제를 중심으로 구성한다.
+3. **Quiet precision**: 정보는 작고 정교하게 배치하고, 그래프와 상태 UI는 오브제와 경쟁하지 않는다.
+4. **Source honesty**: 실제 센서와 Preview 입력을 색상, 문구, 그래프 선 스타일, 단위로 구분한다.
+5. **Responsive tactility**: 입력은 즉시 목표값을 바꾸되 스프링 보간으로 탄성과 복원감을 만든다.
 
-## Color Tokens
+## 2. 시각적 디자인 원칙
 
-모든 색상은 `src/index.css`의 CSS 변수로 정의하고 구현에서 재사용합니다.
+- 쿨 그레이 캔버스 위에 페일 블루 오브제를 배치한다.
+- 화면의 가장 높은 시각적 위계는 `MaterialObject`와 압력 퍼센트이다.
+- 큰 여백, 얇은 선, 작은 캡션으로 전시형 인터페이스의 정숙함을 유지한다.
+- 오브제는 단색 원이 아니라 4단계 몸체 그라디언트, 방사형 하이라이트, 외곽선, 내부 표면선, 확산 그림자로 표현한다.
+- 상태는 색만으로 전달하지 않고 텍스트와 원형 마커를 함께 사용한다.
+- 불필요한 카드 컨테이너나 장식적 스위치를 추가하지 않는다.
 
-| Token | Value | Role |
-| --- | --- | --- |
-| `--canvas` | `#F4F7F9` | 오프화이트 쿨그레이 배경 |
-| `--surface` | `#FBFCFD` | 정보 영역 배경 |
-| `--surface-strong` | `#FFFFFF` | 고대비 표면 |
-| `--ink` | `#10233C` | 기본 딥 네이비 텍스트 |
-| `--ink-soft` | `#52657A` | 설명 및 보조 정보 |
-| `--ink-faint` | `#8C9BAA` | 캡션, 축, eyebrow |
-| `--line` | `#DCE5EB` | 기본 구분선 |
-| `--blue` | `#729FEA` | 인터랙션 및 그래프 |
-| `--blue-soft` | `#D9E9FB` | 소프트 블루 보조색 |
-| `--blue-pale` | `#EDF5FD` | 페일 블루 표면 |
-| `--navy` | `#102F56` | 포커스, 슬라이더 핸들 |
-| `--preview` | `#9A6A21` | Preview Mode 상태 |
-| `--live` | `#24755A` | 실제 센서 연결 상태 |
-| `--error` | `#A43F3F` | 센서 및 데이터 연결 오류 |
-| `--matter-*` | 다중 블루 토큰 | 젤 오브제의 하이라이트와 음영 |
+## 3. 사용자 인터랙션 규칙
 
-## Typography
+- 실제 센서 데이터가 없을 때만 Preview pressure 슬라이더를 표시한다.
+- Web Serial 버튼은 연결 전 `Connect FSR402`, 연결 후 `Disconnect FSR402`로 동작한다.
+- Web Serial 포트 선택 취소는 오류로 표시하지 않는다.
+- 센서가 연결되어도 유효한 첫 측정값이 오기 전에는 Preview Mode를 유지하고 `Waiting for data`를 표시한다.
+- 키보드 포커스는 `--navy` 2px 아웃라인으로 보장한다.
+- `prefers-reduced-motion: reduce`에서는 스프링값을 즉시 적용하고 반복 애니메이션과 전환을 사실상 중지한다.
 
-- 기본 서체: `Inter, Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`
-- Brand: 13–14px, Bold, `0.15em` 자간
-- Hero headline: 38–77px, Medium, `-0.06em` 자간, 0.96 행간
-- Pressure readout: 46–77px, Regular/Medium, `-0.075em` 자간
-- Section heading: 24–38px, Medium
-- Body: 12–13px, 1.6 행간
-- Eyebrow/caption: 9–11px, Bold, uppercase, 넓은 자간
+## 4. 압력에 따른 오브제 변형
 
-정보 계층은 크기뿐 아니라 자간, 색 농도, 위치를 함께 사용해 만듭니다.
+입력은 `0–1023 ADC` 또는 Preview `0–100%`를 `0–1` 범위로 정규화한 값 `p`로 처리한다.
 
-## Spacing & Grid
+| 속성 | 현재 계산 |
+| --- | --- |
+| 반너비 | `130 + p × 82` |
+| 반높이 | `130 - p × 76` |
+| 바닥 기준선 | SVG `y = 326` 고정 |
+| 추가 변형량 | `clamp((p - 0.42) / 0.58)` |
+| 측면 ripple | `deformation × 12` |
+| 상단 dent | `deformation × 12` |
+| 바닥 그림자 `rx` | `92 + p × 82` |
+| 바닥 그림자 `ry` | `12 - p × 3` |
+| 후광 scale | X `1 + p × 0.12`, Y `1 - p × 0.18` |
 
-- 페이지 수평 여백은 `--space-page: clamp(20px, 4vw, 72px)`을 사용합니다.
-- 데스크톱 hero는 `intro / object / controls`의 3열 구조입니다.
-- 메인 오브제는 전체 hero 중앙축에 놓고 주변 정보와 충분한 간격을 둡니다.
-- 정보 섹션은 그래프와 통계가 약 `1.8 : 0.7` 비율을 갖습니다.
-- 주요 섹션 사이에는 64–88px의 넓은 호흡을 사용합니다.
-- 관련 정보 내부 간격은 8–24px 범위에서 사용합니다.
+- 낮은 압력에서는 구형에 가까운 실루엣을 유지한다.
+- `p > 0.42`부터 상단 눌림과 측면 ripple이 증가한다.
+- 압력이 증가할수록 오브제는 넓어지고 낮아지며 바닥은 같은 위치에 고정된다.
+- 표면의 밝은 선과 어두운 선은 압력에 따라 opacity와 곡률이 증가한다.
+- 목표값은 프레임마다 `velocity = (velocity + displacement × 0.085) × 0.78`로 보간한다.
+- displacement와 velocity가 모두 `0.0005` 미만이면 목표값에 정착한다.
 
-## Shape & Material
+### 응답 단계
 
-- 메인 오브제는 SVG cubic Bézier 경로로 구성합니다.
-- 압력이 증가하면 높이는 감소하고 너비는 증가해야 하며, 45% 이후에는 측면과 표면 곡률 변형이 추가됩니다.
-- 오브제는 4단계 그라디언트, 방사형 하이라이트, 미세한 외곽선, 확산 그림자로 반투명 실리콘 질감을 표현합니다.
-- 단순한 원형 scale만으로 압력 변형을 구현하지 않습니다.
-- UI 모서리는 작은 요소에만 사용하며, 불필요한 카드 컨테이너는 만들지 않습니다.
+| 단계 | 정규화 범위 |
+| --- | --- |
+| Rest | `0 ≤ p < 0.12` |
+| Soft | `0.12 ≤ p < 0.45` |
+| Pressed | `0.45 ≤ p < 0.78` |
+| Compressed | `0.78 ≤ p ≤ 1` |
 
-## Motion
+## 5. 컴포넌트 사용 규칙
 
-- 센서값 또는 Preview 값을 0–1로 정규화한 후 프레임 단위 스프링 보간을 적용합니다.
-- 현재 구현의 스프링은 target displacement, velocity, damping을 누적해 급격한 입력에도 연속성을 유지합니다.
-- 압력이 줄어들면 현재 속도를 유지한 채 원래 구형으로 복원됩니다.
-- 오브제 후광은 약 5.5초 주기로 매우 약하게 호흡합니다.
-- `prefers-reduced-motion: reduce`에서는 스프링을 즉시 반영하고 반복 애니메이션을 중지합니다.
-- 장식 모션은 메인 압력 반응보다 강하거나 빠르면 안 됩니다.
+현재 별도 React 함수로 존재하는 UI는 `App`, `ConnectionMark`, `MaterialObject`, `PressureGraph`, `StageScale`이다. 문서 폴더의 `ProductHeader`, `ConnectionControl`, `PressureControl`은 현재 `App` 내부의 마크업 영역을 설명하는 문서명이며, 별도 export 컴포넌트가 아니다.
 
-## Components
+- `App`: 데이터 연결, 상태, 계산, 페이지 조합을 담당한다.
+- `MaterialObject`: 정규화 압력만 받아 순수하게 SVG 물성을 렌더링한다.
+- `PressureGraph`: 정규화된 최근 값과 Preview 여부를 받는다.
+- `ConnectionMark`: 유효 센서 데이터 유무를 원형 상태로 표현한다.
+- `StageScale`: 현재 물성 단계 하나를 활성화한다.
 
-### Material Object
-
-- 화면의 가장 높은 시각적 위계를 갖습니다.
-- 압력 0%에서 구형, 100%에서 넓고 압축된 형태가 됩니다.
-- 표면 선은 높은 압력 단계에서만 서서히 나타납니다.
-
-### Preview Control
-
-- 실제 센서 데이터가 없을 때만 표시합니다.
-- 0–100% 범위 슬라이더, 현재 비율, Rest/Compressed 끝점 레이블을 포함합니다.
-- Preview 데이터는 실제 ADC 값으로 환산하지 않습니다.
-
-### Connection Status
-
-- 실제 연결은 green, Preview는 amber를 사용합니다.
-- 상태 색만 사용하지 않고 텍스트와 원형 마커를 함께 제공합니다.
-- Web Serial 연결 버튼은 보조 위계로 제공하고 Supabase Realtime 상태를 함께 표시합니다.
-- 유효한 센서 데이터가 수신되기 전에는 Preview 상태와 실제 ADC 값을 혼동하지 않습니다.
-
-### Graph & Metrics
-
-- 실제 데이터는 실선, Preview 세션은 점선입니다.
-- Preview 통계 단위는 `%`, 실제 센서 통계 단위는 `ADC`입니다.
-- 그래프와 통계는 메인 오브제보다 낮은 대비와 크기를 사용합니다.
-
-### Stage Scale
-
-- `Rest / Soft / Pressed / Compressed` 네 단계로 구성합니다.
-- 활성 단계는 blue line, filled marker, navy text로 표시합니다.
-
-## Interaction States
-
-| State | Object input | Status | ADC display | Graph |
-| --- | --- | --- | --- | --- |
-| Sensor connected | FSR402 normalized value | Green / Connected | 실제 수신값 | 실선 |
-| Serial waiting | No valid reading yet | Neutral / Waiting | `ADC —` | Preview 점선 |
-| Preview Mode | Slider value | Amber / Preview mode | `ADC —` | 점선 |
-| Rest | 0–11% | Rest | 소스에 따름 | 소스에 따름 |
-| Soft | 12–44% | Soft | 소스에 따름 | 소스에 따름 |
-| Pressed | 45–77% | Pressed | 소스에 따름 | 소스에 따름 |
-| Compressed | 78–100% | Compressed | 소스에 따름 | 소스에 따름 |
-
-## Responsive Rules
-
-- 960px 초과: 3열 hero, 중앙 대형 오브제, 우측 컨트롤
-- 681–960px: 단일 열 hero, 오브제 아래 설명과 컨트롤을 2열 배치
-- 680px 이하: 모든 콘텐츠를 단일 열로 배치하고 오브제를 화면 폭에 맞게 확장
-- 모바일에서는 헤더의 마지막 수신 텍스트를 숨기되 상태 마커는 유지합니다.
-- 데이터 그래프와 통계, 센서 상태와 단계 표시를 각각 세로로 쌓습니다.
-- 슬라이더는 모바일에서도 전체 사용 가능 너비를 확보합니다.
-
-## Do / Don't
+## 6. Do / Don't
 
 ### Do
 
-- 오브제가 화면의 시각적 중심이 되게 합니다.
-- 실제/Preview 소스를 모든 데이터 영역에서 일관되게 구분합니다.
-- 압력을 너비, 높이, 표면 곡률의 복합 변화로 표현합니다.
-- 장식보다 물성, 여백, 타이포그래피의 정밀도를 우선합니다.
-- 키보드 포커스와 reduced motion 환경을 지원합니다.
+- 오브제를 화면의 시각적 중심으로 유지한다.
+- 실제 센서와 Preview 소스를 모든 정보 영역에서 일관되게 구분한다.
+- Preview 통계는 `%`, 실제 센서 통계는 `ADC`로 표시한다.
+- 압력을 너비, 높이, 곡률, 광원, 그림자의 복합 변화로 표현한다.
+- 색상과 간격은 `src/index.css`의 CSS custom properties와 기존 수치를 재사용한다.
+- 반응형과 reduced-motion 동작을 함께 유지한다.
 
 ### Don't
 
-- Preview 값을 실제 ADC 측정값처럼 표시하지 않습니다.
-- 센서 데이터가 없을 때 Connected 또는 Live로 표시하지 않습니다.
-- 오브제를 단순 확대/축소하거나 장난감처럼 과도하게 튕기지 않습니다.
-- 메인 경험을 방해하는 카드, 버튼, 배지, 장식 요소를 추가하지 않습니다.
-- 그래프나 수치가 오브제보다 높은 대비와 크기를 갖게 하지 않습니다.
+- Preview 값을 실제 ADC 측정값처럼 표시하지 않는다.
+- 데이터가 없는데 `Live sensor data`, `Receiving data`, connected green 상태를 표시하지 않는다.
+- 오브제를 단순한 CSS scale 원으로 대체하지 않는다.
+- 과도한 bounce, 고속 회전, 강한 깜빡임을 추가하지 않는다.
+- 그래프나 수치가 메인 오브제보다 강한 대비와 위계를 갖게 하지 않는다.
+- 현재 구현에 없는 달, 검은 배경, LED 스위치, 다크 테마를 디자인 시스템 요소로 추가하지 않는다.
+
+## 7. 관련 문서
+
+- [프로젝트 및 데이터 설정](./setup.md)
+- [스타일과 모션](./styles.md)
+- [디자인 토큰](./tokens.md)
+- [App shell](./components/AppShell.md)
+- [Header](./components/ProductHeader.md)
+- [Material object](./components/SoftMatterObject.md)
+- [Pressure graph](./components/PressureChart.md)
+- [Connection controls](./components/ConnectionControl.md)
+- [Preview pressure control](./components/PressureControl.md)

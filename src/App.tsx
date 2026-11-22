@@ -1,21 +1,22 @@
 import { createClient } from "@supabase/supabase-js"
-import { useEffect, useMemo, useRef, useState } from "react"
+import {
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react"
 
-type Measurement = {
-  value: number
-  time: string
-  timestamp: number
-}
-
+type Measurement = { value: number time: string timestamp: number }
 type SerialPortLike = {
   readable: ReadableStream<Uint8Array> | null
   open(options: { baudRate: number }): Promise<void>
   close(): Promise<void>
 }
-
-type SerialApi = {
-  requestPort(): Promise<SerialPortLike>
-}
+type SerialApi = { requestPort(): Promise<SerialPortLike> }
+type PressureState = "ORDER" | "DISPLACEMENT" | "DISORDER" | "COLLAPSE"
 
 const SENSOR_MAX = 1023
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
@@ -25,17 +26,14 @@ const supabase =
     ? createClient(supabaseUrl, supabaseAnonKey)
     : null
 
-type MaterialStage = "Rest" | "Soft" | "Pressed" | "Compressed"
+const clamp = (value: number, min = 0, max = 1) =>
+  Math.min(Math.max(value, min), max)
 
-function clamp(value: number, min = 0, max = 1) {
-  return Math.min(Math.max(value, min), max)
-}
-
-function getStage(pressure: number): MaterialStage {
-  if (pressure < 0.12) return "Rest"
-  if (pressure < 0.45) return "Soft"
-  if (pressure < 0.78) return "Pressed"
-  return "Compressed"
+function getPressureState(pressure: number): PressureState {
+  if (pressure < 0.2) return "ORDER"
+  if (pressure < 0.5) return "DISPLACEMENT"
+  if (pressure < 0.8) return "DISORDER"
+  return "COLLAPSE"
 }
 
 function useSpringValue(target: number) {
@@ -45,25 +43,19 @@ function useSpringValue(target: number) {
   const frame = useRef<number | null>(null)
 
   useEffect(() => {
-    const reduceMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches
-
-    if (reduceMotion) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       current.current = target
       velocity.current = 0
       setValue(target)
       return
     }
-
     const animate = () => {
       const displacement = target - current.current
-      velocity.current = (velocity.current + displacement * 0.085) * 0.78
+      velocity.current = (velocity.current + displacement * 0.075) * 0.8
       current.current += velocity.current
-
       if (
-        Math.abs(displacement) < 0.0005 &&
-        Math.abs(velocity.current) < 0.0005
+        Math.abs(displacement) < 0.0004 &&
+        Math.abs(velocity.current) < 0.0004
       ) {
         current.current = target
         velocity.current = 0
@@ -71,247 +63,163 @@ function useSpringValue(target: number) {
         frame.current = null
         return
       }
-
       setValue(current.current)
       frame.current = requestAnimationFrame(animate)
     }
-
     if (frame.current !== null) cancelAnimationFrame(frame.current)
     frame.current = requestAnimationFrame(animate)
-
     return () => {
       if (frame.current !== null) cancelAnimationFrame(frame.current)
     }
   }, [target])
-
   return clamp(value)
 }
 
-function ConnectionMark({ connected }: { connected: boolean }) {
+function SplitWord({
+  children,
+  className = "",
+  seed = 0,
+}: {
+  children: string
+  className?: string
+  seed?: number
+}) {
   return (
-    <span
-      className={`connection-mark ${connected ? "is-connected" : "is-preview"}`}
-      aria-hidden="true"
-    >
-      <span />
+    <span className={`split-word ${className}`} aria-label={children}>
+      {children.split("").map((letter, index) => {
+        const direction = (index + seed) % 2 ? 1 : -1
+        const x = direction * (18 + ((index * 31 + seed * 13) % 92))
+        const y = -direction * (12 + ((index * 23 + seed * 7) % 74))
+        const r = direction * (2 + ((index * 7 + seed) % 12))
+        return (
+          <span
+            aria-hidden="true"
+            className="kinetic-letter"
+            key={`${letter}-${index}`}
+            style={{ "--x": x, "--y": y, "--r": r } as CSSProperties}
+          >
+            {letter === " " ? "\u00A0" : letter}
+          </span>
+        )
+      })}
     </span>
   )
 }
 
-function MaterialObject({ pressure }: { pressure: number }) {
-  const p = clamp(pressure)
-  const deformation = clamp((p - 0.42) / 0.58)
-  const halfWidth = 130 + p * 82
-  const halfHeight = 130 - p * 76
-  const bottom = 326
-  const centerX = 300
-  const centerY = bottom - halfHeight
-  const top = bottom - halfHeight * 2
-  const sideRipple = deformation * 12
-  const topDent = deformation * 12
+const microCopy = [
+  "DIGITAL EXPERIMENT / 001",
+  "FSR402",
+  "INPUT SIGNAL",
+  "PHYSICAL INTERACTION",
+  "GRID COORDINATE",
+  "TYPOGRAPHIC SYSTEM",
+  "FORCE / MOTION",
+  "STATE 001",
+  "SENSOR DATA",
+  "EXPERIMENT 2026",
+  "001",
+  "026",
+  "100",
+  "2026",
+  "078",
+  "12.04",
+  "0.00",
+  "ORDER / DISORDER",
+  "APPLIED FORCE",
+  "RETURN TO ORIGIN",
+  "X 04 / Y 09",
+  "SIGNAL ACTIVE",
+  "MATTER / TYPE",
+  "BAUD 115200",
+]
 
-  const shape = [
-    `M ${centerX} ${top + topDent}`,
-    `C ${centerX + halfWidth * 0.28} ${top - topDent * 0.2}`,
-    `${centerX + halfWidth * 0.72} ${top + halfHeight * 0.09 + topDent * 0.35}`,
-    `${centerX + halfWidth} ${centerY - halfHeight * 0.08}`,
-    `C ${centerX + halfWidth + sideRipple} ${centerY + halfHeight * 0.38}`,
-    `${centerX + halfWidth * 0.65} ${bottom - sideRipple * 0.15}`,
-    `${centerX} ${bottom}`,
-    `C ${centerX - halfWidth * 0.63} ${bottom + sideRipple * 0.08}`,
-    `${centerX - halfWidth - sideRipple} ${centerY + halfHeight * 0.36}`,
-    `${centerX - halfWidth} ${centerY - halfHeight * 0.06}`,
-    `C ${centerX - halfWidth * 0.7} ${top + halfHeight * 0.08 + topDent * 0.45}`,
-    `${centerX - halfWidth * 0.27} ${top + topDent * 0.05}`,
-    `${centerX} ${top + topDent}`,
-    "Z",
-  ].join(" ")
-
+function MicroField({ count = 64 }: { count?: number }) {
   return (
-    <div className="material-stage" aria-hidden="true">
-      <div
-        className="material-aura"
-        style={{
-          transform: `translate(-50%, -50%) scale(${1 + p * 0.12}, ${1 - p * 0.18})`,
-        }}
-      />
-      <svg
-        viewBox="0 0 600 410"
-        className="material-object"
-        role="presentation"
-      >
-        <defs>
-          <linearGradient
-            id="matter-body"
-            x1="0.14"
-            x2="0.88"
-            y1="0.04"
-            y2="0.96"
+    <div className="micro-field" aria-hidden="true">
+      {Array.from({ length: count }, (_, index) => {
+        const direction = index % 2 ? 1 : -1
+        return (
+          <span
+            key={index}
+            style={
+              {
+                "--i": index,
+                "--x": direction * (14 + ((index * 37) % 150)),
+                "--y": -direction * (10 + ((index * 53) % 110)),
+                "--r": direction * ((index * 7) % 19),
+              } as CSSProperties
+            }
           >
-            <stop offset="0%" stopColor="var(--matter-highlight)" />
-            <stop offset="38%" stopColor="var(--matter-mid)" />
-            <stop offset="78%" stopColor="var(--matter-base)" />
-            <stop offset="100%" stopColor="var(--matter-shadow)" />
-          </linearGradient>
-          <radialGradient id="matter-light" cx="0.32" cy="0.2" r="0.68">
-            <stop offset="0%" stopColor="white" stopOpacity="0.86" />
-            <stop offset="38%" stopColor="white" stopOpacity="0.22" />
-            <stop offset="100%" stopColor="white" stopOpacity="0" />
-          </radialGradient>
-          <linearGradient id="matter-edge" x1="0" x2="1" y1="0" y2="1">
-            <stop offset="0%" stopColor="white" stopOpacity="0.72" />
-            <stop offset="54%" stopColor="white" stopOpacity="0.08" />
-            <stop offset="100%" stopColor="var(--navy)" stopOpacity="0.18" />
-          </linearGradient>
-          <filter
-            id="object-shadow"
-            x="-40%"
-            y="-40%"
-            width="180%"
-            height="200%"
-          >
-            <feDropShadow
-              dx="0"
-              dy={12 - p * 4}
-              stdDeviation={15 - p * 5}
-              floodColor="var(--shadow-blue)"
-              floodOpacity={0.2 + p * 0.1}
-            />
-          </filter>
-          <filter id="soft-blur">
-            <feGaussianBlur stdDeviation="7" />
-          </filter>
-          <clipPath id="matter-clip">
-            <path d={shape} />
-          </clipPath>
-        </defs>
-
-        <ellipse
-          cx="300"
-          cy="347"
-          rx={92 + p * 82}
-          ry={12 - p * 3}
-          fill="var(--shadow-blue)"
-          opacity={0.09 + p * 0.08}
-          filter="url(#soft-blur)"
-        />
-
-        <path
-          d={shape}
-          fill="url(#matter-body)"
-          stroke="url(#matter-edge)"
-          strokeWidth="1.5"
-          filter="url(#object-shadow)"
-        />
-
-        <g clipPath="url(#matter-clip)">
-          <ellipse
-            cx={245 - p * 12}
-            cy={centerY - halfHeight * 0.34}
-            rx={halfWidth * 0.6}
-            ry={halfHeight * 0.52}
-            fill="url(#matter-light)"
-            opacity={0.78 - p * 0.12}
-            transform={`rotate(-18 245 ${centerY - halfHeight * 0.34})`}
-          />
-          <path
-            d={`M ${centerX - halfWidth * 0.7} ${centerY + halfHeight * 0.05}
-                C ${centerX - halfWidth * 0.22} ${centerY - halfHeight * 0.18 + deformation * 10},
-                  ${centerX + halfWidth * 0.12} ${centerY + halfHeight * 0.2 - deformation * 14},
-                  ${centerX + halfWidth * 0.75} ${centerY - halfHeight * 0.02}`}
-            fill="none"
-            stroke="white"
-            strokeLinecap="round"
-            strokeWidth={1.5 + deformation * 1.5}
-            opacity={0.08 + deformation * 0.2}
-          />
-          <path
-            d={`M ${centerX - halfWidth * 0.5} ${centerY + halfHeight * 0.35}
-                C ${centerX - halfWidth * 0.04} ${centerY + halfHeight * 0.14},
-                  ${centerX + halfWidth * 0.26} ${centerY + halfHeight * 0.5},
-                  ${centerX + halfWidth * 0.66} ${centerY + halfHeight * 0.25}`}
-            fill="none"
-            stroke="var(--navy)"
-            strokeLinecap="round"
-            strokeWidth="2"
-            opacity={deformation * 0.09}
-          />
-        </g>
-      </svg>
+            {microCopy[index % microCopy.length]}
+          </span>
+        )
+      })}
     </div>
   )
 }
 
-function PressureGraph({
-  values,
-  isPreview,
+function GridLines() {
+  return <div className="grid-lines" aria-hidden="true" />
+}
+
+function EditorialImage({
+  crop,
+  className = "",
+  label,
 }: {
-  values: number[]
-  isPreview: boolean
+  crop: "hand" | "face" | "plastic" | "fabric"
+  className?: string
+  label: string
 }) {
-  const chartValues =
-    values.length > 1 ? values : [values[0] ?? 0, values[0] ?? 0]
-  const points = chartValues
-    .map((value, index) => {
-      const x = (index / (chartValues.length - 1)) * 720
-      const y = 110 - clamp(value) * 94
-      return `${x},${y}`
-    })
-    .join(" ")
-
   return (
-    <div className="graph-wrap">
-      <div className="graph-grid" aria-hidden="true">
-        <span />
-        <span />
-        <span />
-      </div>
-      <svg
-        viewBox="0 0 720 120"
-        preserveAspectRatio="none"
+    <figure className={`editorial-image ${className}`}>
+      <div
+        className={`image-crop crop-${crop}`}
         role="img"
-        aria-label="최근 압력 변화"
-      >
-        <defs>
-          <linearGradient id="graph-fill" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor="var(--blue)" stopOpacity="0.18" />
-            <stop offset="100%" stopColor="var(--blue)" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <polygon points={`0,120 ${points} 720,120`} fill="url(#graph-fill)" />
-        <polyline
-          points={points}
-          fill="none"
-          stroke="var(--blue)"
-          strokeDasharray={isPreview ? "7 7" : undefined}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="2.5"
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
-      <div className="graph-labels">
-        <span>{isPreview ? "Preview start" : "1 hour ago"}</span>
-        <span>Now</span>
-      </div>
-    </div>
+        aria-label={label}
+      />
+      <figcaption>
+        <span>{label}</span>
+        <span>IMG / {crop.toUpperCase()}</span>
+      </figcaption>
+    </figure>
   )
 }
 
-function StageScale({ activeStage }: { activeStage: MaterialStage }) {
-  const stages: MaterialStage[] = ["Rest", "Soft", "Pressed", "Compressed"]
-
+function PressureTrace({ values }: { values: number[] }) {
+  const source = values.length > 1 ? values.slice(-32) : [0, values[0] ?? 0]
+  const points = source
+    .map(
+      (value, index) =>
+        `${(index / (source.length - 1)) * 100},${100 - clamp(value) * 100}`,
+    )
+    .join(" ")
   return (
-    <div className="stage-scale">
-      {stages.map((stage, index) => (
-        <div
-          key={stage}
-          className={`stage-step ${stage === activeStage ? "is-active" : ""}`}
-        >
-          <span>{String(index + 1).padStart(2, "0")}</span>
-          <strong>{stage}</strong>
-        </div>
-      ))}
+    <svg
+      className="pressure-trace"
+      viewBox="0 0 100 100"
+      preserveAspectRatio="none"
+      aria-label="Recent pressure signal"
+    >
+      <polyline points={points} vectorEffect="non-scaling-stroke" />
+    </svg>
+  )
+}
+
+function SystemNode({
+  index,
+  title,
+  children,
+}: {
+  index: string
+  title: string
+  children: ReactNode
+}) {
+  return (
+    <div className="system-node">
+      <span>{index}</span>
+      <strong>{title}</strong>
+      <p>{children}</p>
     </div>
   )
 }
@@ -330,11 +238,13 @@ export default function App() {
   const [serialConnected, setSerialConnected] = useState(false)
   const [serialError, setSerialError] = useState("")
   const [previewPressure, setPreviewPressure] = useState(0)
+  const [pointerPressure, setPointerPressure] = useState<number | null>(null)
   const [previewHistory, setPreviewHistory] = useState<number[]>([0])
   const portRef = useRef<SerialPortLike | null>(null)
   const readerRef = useRef<ReadableStreamDefaultReader<Uint8Array> | null>(null)
   const readTaskRef = useRef<Promise<void> | null>(null)
   const disconnectRequestedRef = useRef(false)
+  const pointerReleaseRef = useRef<number | null>(null)
 
   useEffect(() => {
     if (!supabase) {
@@ -342,25 +252,21 @@ export default function App() {
       setSupabaseError("Supabase environment variables are not configured.")
       return
     }
-
     let active = true
     setSupabaseStatus("Connecting")
     setSupabaseError("")
-
     async function loadRecentReadings() {
       const { data, error } = await supabase!
         .from("readings")
         .select("value, created_at")
         .order("created_at", { ascending: false })
         .limit(100)
-
       if (!active) return
       if (error) {
         setSupabaseStatus("Error")
         setSupabaseError(error.message)
         return
       }
-
       const readings = (data ?? [])
         .map((row) => {
           const timestamp = Date.parse(row.created_at)
@@ -380,9 +286,7 @@ export default function App() {
         .reverse()
       setSupabaseMeasurements(readings)
     }
-
     void loadRecentReadings()
-
     const channel = supabase
       .channel("readings-insert-feed")
       .on(
@@ -398,7 +302,6 @@ export default function App() {
             typeof row.created_at === "string"
               ? Date.parse(row.created_at)
               : Date.now()
-
           if (
             !Number.isFinite(value) ||
             value < 0 ||
@@ -406,7 +309,6 @@ export default function App() {
             !Number.isFinite(timestamp)
           )
             return
-
           setSupabaseMeasurements((current) =>
             [
               ...current,
@@ -423,18 +325,14 @@ export default function App() {
       )
       .subscribe((status, error) => {
         if (!active) return
-        if (status === "SUBSCRIBED") {
-          setSupabaseStatus("Connected")
-        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+        if (status === "SUBSCRIBED") setSupabaseStatus("Connected")
+        else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
           setSupabaseStatus("Error")
           setSupabaseError(
             error?.message ?? "Could not connect to the realtime channel.",
           )
-        } else if (status === "CLOSED") {
-          setSupabaseStatus("Disconnected")
-        }
+        } else if (status === "CLOSED") setSupabaseStatus("Disconnected")
       })
-
     return () => {
       active = false
       void supabase.removeChannel(channel)
@@ -450,33 +348,22 @@ export default function App() {
   const latestSensorValue = latestMeasurement?.value ?? null
   const dataSource =
     serialConnected && serialMeasurements.length > 0
-      ? "Web Serial"
+      ? "WEB SERIAL"
       : hasSensorData
-        ? "Supabase"
-        : "Preview"
+        ? "SUPABASE"
+        : "PREVIEW"
   const targetPressure = hasSensorData
     ? clamp(latestSensorValue! / SENSOR_MAX)
-    : previewPressure
+    : (pointerPressure ?? previewPressure)
   const smoothPressure = useSpringValue(targetPressure)
-  const stage = getStage(smoothPressure)
-
-  const normalizedSensorValues = useMemo(
+  const state = getPressureState(smoothPressure)
+  const activeValues = useMemo(
     () =>
-      activeMeasurements.map((reading) => clamp(reading.value / SENSOR_MAX)),
-    [activeMeasurements],
+      hasSensorData
+        ? activeMeasurements.map((reading) => clamp(reading.value / SENSOR_MAX))
+        : previewHistory,
+    [activeMeasurements, hasSensorData, previewHistory],
   )
-  const activeValues = hasSensorData ? normalizedSensorValues : previewHistory
-  const statistics = useMemo(() => {
-    if (activeValues.length === 0)
-      return { min: null, average: null, max: null }
-    return {
-      min: Math.min(...activeValues),
-      average:
-        activeValues.reduce((sum, value) => sum + value, 0) /
-        activeValues.length,
-      max: Math.max(...activeValues),
-    }
-  }, [activeValues])
 
   const updatePreview = (nextValue: number) => {
     const normalized = clamp(nextValue / 100)
@@ -484,11 +371,36 @@ export default function App() {
     setPreviewHistory((history) => [...history.slice(-31), normalized])
   }
 
-  const formatStatistic = (value: number | null) => {
-    if (value === null) return "—"
-    if (hasSensorData) return `${Math.round(value * SENSOR_MAX)} ADC`
-    return `${Math.round(value * 100)}%`
+  const startPointerPreview = (event: ReactPointerEvent<HTMLElement>) => {
+    if (hasSensorData) return
+    const target = event.target as HTMLElement
+    if (target.closest("button, a, input, label")) return
+    if (pointerReleaseRef.current !== null) {
+      window.clearTimeout(pointerReleaseRef.current)
+      pointerReleaseRef.current = null
+    }
+    setPointerPressure(event.pointerType === "mouse" ? 0.92 : 1)
   }
+
+  const endPointerPreview = () => {
+    if (hasSensorData) return
+    if (pointerReleaseRef.current !== null) {
+      window.clearTimeout(pointerReleaseRef.current)
+    }
+    pointerReleaseRef.current = window.setTimeout(() => {
+      setPointerPressure(null)
+      pointerReleaseRef.current = null
+    }, 220)
+  }
+
+  useEffect(
+    () => () => {
+      if (pointerReleaseRef.current !== null) {
+        window.clearTimeout(pointerReleaseRef.current)
+      }
+    },
+    [],
+  )
 
   async function readSerialData(
     port: SerialPortLike,
@@ -496,25 +408,20 @@ export default function App() {
   ) {
     const decoder = new TextDecoder()
     let buffer = ""
-
     try {
       while (true) {
         const { value, done } = await reader.read()
         if (done) break
         if (!value) continue
-
         buffer += decoder.decode(value, { stream: true })
         const lines = buffer.split(/\r?\n/)
         buffer = lines.pop() ?? ""
-
         for (const line of lines) {
           const trimmed = line.trim()
           if (!/^\d+$/.test(trimmed)) continue
-
           const sensorValue = Number(trimmed)
           if (sensorValue < 0 || sensorValue > SENSOR_MAX) continue
           const timestamp = Date.now()
-
           setSerialMeasurements((current) =>
             [
               ...current,
@@ -558,16 +465,13 @@ export default function App() {
       )
       return
     }
-
     setSerialError("")
     disconnectRequestedRef.current = false
-
     try {
       const port = await serial.requestPort()
       portRef.current = port
       await port.open({ baudRate: 115200 })
       if (!port.readable) throw new Error("The serial port is not readable.")
-
       const reader = port.readable.getReader()
       readerRef.current = reader
       setSerialConnected(true)
@@ -597,7 +501,6 @@ export default function App() {
     disconnectRequestedRef.current = true
     const reader = readerRef.current
     const port = portRef.current
-
     if (reader) {
       try {
         await reader.cancel()
@@ -605,7 +508,6 @@ export default function App() {
         // The reader may already be closed.
       }
     }
-
     if (readTaskRef.current) {
       await readTaskRef.current
       readTaskRef.current = null
@@ -620,186 +522,268 @@ export default function App() {
     }
   }
 
-  return (
-    <div className="site-shell">
-      <header className="site-header">
-        <div className="brand-lockup">
-          <strong>SOFT MATTER</strong>
-          <span>Pressure-responsive digital material</span>
-        </div>
+  const pressureStyle = {
+    "--p": smoothPressure,
+    "--pressure-percent": `${smoothPressure * 100}%`,
+  } as CSSProperties
 
-        <div className="connection-summary">
-          <div className="connection-copy">
-            <span>Sensor status</span>
-            <strong>
-              {hasSensorData
-                ? `${dataSource} active`
-                : serialConnected
-                  ? "Waiting for data"
-                  : "Preview mode"}
-            </strong>
-          </div>
-          <ConnectionMark connected={hasSensorData} />
-          <div className="last-received">
-            <span>Last data</span>
-            <strong>{latestMeasurement?.time ?? "No sensor data"}</strong>
-          </div>
-        </div>
+  return (
+    <div className="site-shell" style={pressureStyle}>
+      <header className="site-header">
+        <a className="monogram" href="#top" aria-label="Break the Grid home">
+          B/T/G
+        </a>
+        <nav aria-label="Main navigation">
+          <a href="#experiment">Experiment</a>
+          <a href="#process">Process</a>
+          <a href="#about">About</a>
+        </nav>
+        <a className="status-link" href="#sensor">
+          <i className={hasSensorData ? "is-live" : ""} />
+          {dataSource} / {hasSensorData ? "ACTIVE" : "MODE"}
+        </a>
       </header>
 
-      <main>
-        <section className="experience-section">
-          <div className="experience-intro">
-            <span className="eyebrow">Digital material study / 01</span>
-            <h1>
-              Make pressure
-              <br />
-              visible.
-            </h1>
+      <main
+        id="top"
+        className={!hasSensorData ? "is-pointer-preview" : ""}
+        onPointerDown={startPointerPreview}
+        onPointerUp={endPointerPreview}
+        onPointerCancel={endPointerPreview}
+        onPointerLeave={endPointerPreview}
+      >
+        <section className="hero" id="experiment">
+          <GridLines />
+          <div className="hero-index micro-move">EXP—001 / 2026</div>
+          <div className="hero-note micro-move">
+            ORDER BREAKS
+            <br />
+            UNDER PRESSURE.
           </div>
+          <EditorialImage
+            crop="face"
+            className="hero-face"
+            label="FIGURE UNDER FORCE"
+          />
+          <EditorialImage
+            crop="hand"
+            className="hero-hand"
+            label="PHYSICAL INPUT"
+          />
+          <h1>
+            <SplitWord seed={1}>BREAK</SplitWord>
+            <SplitWord seed={7}>THE GRID</SplitWord>
+          </h1>
+          <div className="vertical-type micro-move">PRESSURE / TYPOGRAPHY</div>
+          <div className="hero-pressure" aria-live="polite">
+            <span>INPUT</span>
+            <strong>
+              {String(Math.round(smoothPressure * 100)).padStart(3, "0")}
+            </strong>
+            <span>% / {state}</span>
+          </div>
+          <div className="hero-caption micro-move">
+            AN INTERACTIVE TYPOGRAPHIC
+            <br />
+            SYSTEM CONTROLLED BY FORCE.
+          </div>
+          <div className="hero-scroll">SCROLL ↓</div>
+          {!hasSensorData && (
+            <div className="pointer-hint">
+              <i />
+              CLICK + HOLD TO APPLY FORCE
+            </div>
+          )}
+        </section>
 
-          <div className="object-column">
-            {!hasSensorData && (
-              <span className="preview-badge">
-                <i />
-                Preview Mode
+        <section className="control-strip" id="sensor">
+          <div className="control-status">
+            <span className="section-index">SENSOR / 01</span>
+            <strong>
+              {hasSensorData ? "SIGNAL RECEIVED" : "PREVIEW MODE"}
+            </strong>
+            <small>
+              {dataSource} · {latestMeasurement?.time ?? supabaseStatus}
+            </small>
+          </div>
+          <button
+            className="sensor-button"
+            type="button"
+            onClick={serialConnected ? disconnectSerial : connectSerial}
+          >
+            <span>
+              {serialConnected ? "DISCONNECT SENSOR" : "CONNECT SENSOR"}
+            </span>
+            <b>{serialConnected ? "×" : "+"}</b>
+          </button>
+          {!hasSensorData && (
+            <label className="pressure-control">
+              <span>
+                SIMULATE PRESSURE
+                <output>{Math.round(previewPressure * 100)}%</output>
               </span>
-            )}
+              <input
+                type="range"
+                min="0"
+                max="100"
+                value={Math.round(previewPressure * 100)}
+                onChange={(event) => updatePreview(Number(event.target.value))}
+                aria-label="Preview pressure"
+              />
+            </label>
+          )}
+          {(serialError || supabaseError) && (
+            <p className="sensor-error" role="alert">
+              {serialError || supabaseError}
+            </p>
+          )}
+        </section>
 
-            <MaterialObject pressure={smoothPressure} />
-
-            <div className="pressure-readout" aria-live="polite">
-              <div>
-                <strong>{Math.round(smoothPressure * 100)}</strong>
-                <span>%</span>
-              </div>
-              <p>
-                {hasSensorData
-                  ? `${Math.round(latestSensorValue!)} ADC`
-                  : "ADC —"}
-                <span aria-hidden="true" />
-                {stage}
-              </p>
-            </div>
+        <section className="type-field" id="process">
+          <GridLines />
+          <div className="section-heading">
+            <span className="section-index">02 / TYPOGRAPHIC FIELD</span>
+            <p>
+              64 INDEPENDENT UNITS
+              <br />
+              ONE INPUT SIGNAL
+            </p>
           </div>
+          <div className="field-title">
+            <SplitWord seed={12}>ORDER</SplitWord>
+            <span className="slash">/</span>
+            <SplitWord seed={18}>DISORDER</SplitWord>
+          </div>
+          <MicroField />
+          <div className="field-axis axis-x">X / DISPLACEMENT</div>
+          <div className="field-axis axis-y">Y / FORCE</div>
+        </section>
 
-          <div className="interaction-column">
-            <div className="interaction-copy">
-              <p>Apply pressure to transform the material.</p>
-              <div>
-                <button
-                  type="button"
-                  className={`serial-button ${
-                    serialConnected ? "is-connected" : ""
-                  }`}
-                  onClick={serialConnected ? disconnectSerial : connectSerial}
-                >
-                  <span />
-                  {serialConnected ? "Disconnect FSR402" : "Connect FSR402"}
-                </button>
-                <p className="connection-detail">Supabase · {supabaseStatus}</p>
-                {(serialError || supabaseError) && (
-                  <p className="sensor-error" role="alert">
-                    {serialError || supabaseError}
-                  </p>
-                )}
-              </div>
+        <section className="image-type">
+          <GridLines />
+          <EditorialImage
+            crop="plastic"
+            className="plastic-image"
+            label="MATERIAL STUDY 02"
+          />
+          <EditorialImage
+            crop="fabric"
+            className="fabric-image"
+            label="FOLD / COMPRESSION"
+          />
+          <div className="image-type-copy">
+            <span className="section-index">03 / IMAGE + TYPE</span>
+            <h2>
+              <SplitWord seed={4}>EVERYTHING</SplitWord>
+              <SplitWord seed={15}>IS IN PLACE.</SplitWord>
+            </h2>
+            <p className="micro-move">
+              UNTIL IT ISN&apos;T.
+              <br />
+              FORCE REWRITES THE COMPOSITION.
+            </p>
+          </div>
+          <div className="huge-number micro-move">078</div>
+        </section>
+
+        <section className="system-section">
+          <div className="system-heading">
+            <span className="section-index">04 / THE SYSTEM</span>
+            <h2>
+              PHYSICAL FORCE
+              <br />
+              BECOMES MOTION.
+            </h2>
+          </div>
+          <div className="system-flow">
+            <SystemNode index="01" title="FSR402">
+              PRESSURE CHANGES THE SENSOR&apos;S RESISTANCE.
+            </SystemNode>
+            <SystemNode index="02" title="INPUT">
+              SERIAL 115200 BAUD OR SUPABASE REALTIME.
+            </SystemNode>
+            <SystemNode index="03" title="NORMALIZE">
+              ADC 0—1023 IS MAPPED TO A 0—100% SIGNAL.
+            </SystemNode>
+            <SystemNode index="04" title="COMPOSE">
+              TYPE AND IMAGE MOVE; LETTERFORMS REMAIN INTACT.
+            </SystemNode>
+          </div>
+          <div className="signal-panel">
+            <div>
+              <span>LIVE SIGNAL / {dataSource}</span>
+              <strong>{Math.round(smoothPressure * 100)}%</strong>
             </div>
-            {!hasSensorData && (
-              <div className="preview-control">
-                <div className="control-label">
-                  <label htmlFor="pressure-preview">Preview pressure</label>
-                  <output htmlFor="pressure-preview">
-                    {Math.round(previewPressure * 100)}%
-                  </output>
-                </div>
-                <input
-                  id="pressure-preview"
-                  type="range"
-                  min="0"
-                  max="100"
-                  value={Math.round(previewPressure * 100)}
-                  onChange={(event) =>
-                    updatePreview(Number(event.target.value))
-                  }
-                  style={
-                    {
-                      "--range-progress": `${previewPressure * 100}%`,
-                    } as React.CSSProperties
-                  }
-                  aria-describedby="preview-note"
-                />
-                <div className="range-labels" aria-hidden="true">
-                  <span>Rest</span>
-                  <span>Compressed</span>
-                </div>
-                <p id="preview-note">
-                  Sensor disconnected. This control affects the visual preview
-                  only.
-                </p>
-              </div>
-            )}
+            <PressureTrace values={activeValues} />
           </div>
         </section>
 
-        <section className="data-section" aria-label="Pressure information">
-          <div className="data-heading">
-            <div>
-              <span className="eyebrow">Material response</span>
-              <h2>Pressure over time</h2>
-            </div>
-            <span className={`source-label ${hasSensorData ? "is-live" : ""}`}>
-              {hasSensorData ? "Live sensor data" : "Preview session data"}
-            </span>
+        <section className="design-system" id="about">
+          <div className="design-title">
+            <span className="section-index">05 / DESIGN SYSTEM</span>
+            <h2>
+              RULES FOR
+              <br />
+              BREAKING RULES.
+            </h2>
           </div>
-
-          <div className="data-grid">
-            <div className="graph-panel">
-              <PressureGraph values={activeValues} isPreview={!hasSensorData} />
-            </div>
-
-            <div className="metric-list">
-              {[
-                ["Minimum", statistics.min],
-                ["Average", statistics.average],
-                ["Maximum", statistics.max],
-              ].map(([label, value]) => (
-                <div className="metric-row" key={label as string}>
-                  <span>{label}</span>
-                  <strong>{formatStatistic(value as number | null)}</strong>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="status-grid">
-            <div className="sensor-state">
-              <span className="eyebrow">Sensor state</span>
-              <div>
-                <ConnectionMark connected={hasSensorData} />
-                <strong>
-                  {hasSensorData ? "Receiving data" : "Not connected"}
-                </strong>
+          <div className="design-grid">
+            <article>
+              <span>PRINCIPLES</span>
+              <strong>
+                ORDER FIRST
+                <br />
+                FORCE SECOND
+                <br />
+                RETURN ALWAYS
+              </strong>
+            </article>
+            <article>
+              <span>COLOR TOKENS</span>
+              <div className="swatches">
+                <i />
+                <i />
+                <i />
+                <i />
               </div>
-              <p>
-                {hasSensorData
-                  ? `${dataSource} input is controlling the material.`
-                  : serialConnected
-                    ? "Sensor connected. Waiting for the first valid reading."
-                    : "Preview input is isolated from sensor readings."}
-              </p>
-            </div>
-            <div className="stage-panel">
-              <span className="eyebrow">Response stage</span>
-              <StageScale activeStage={stage} />
-            </div>
+              <small>#F0F0EE / #101010 / #777777 / #2448E5</small>
+            </article>
+            <article>
+              <span>TYPE SCALE</span>
+              <b>Aa</b>
+              <small>12 / 16 / 32 / 96 / 240</small>
+            </article>
+            <article>
+              <span>GRID + SPACE</span>
+              <strong>
+                12 COLUMNS
+                <br />
+                8PX BASE UNIT
+              </strong>
+            </article>
+            <article>
+              <span>MOTION</span>
+              <strong>
+                HEAVY / 800MS
+                <br />
+                LIGHT / 240MS
+              </strong>
+            </article>
+            <article>
+              <span>STATES</span>
+              <strong>
+                ORDER → DISPLACE
+                <br />→ DISORDER → COLLAPSE
+              </strong>
+            </article>
           </div>
         </section>
       </main>
 
       <footer>
-        <span>SOFT MATTER © {new Date().getFullYear()}</span>
-        <span>FSR402 material interface</span>
+        <span>BREAK THE GRID © {new Date().getFullYear()}</span>
+        <span>FSR402 / INTERACTIVE TYPOGRAPHY</span>
+        <a href="#top">BACK TO ORDER ↑</a>
       </footer>
     </div>
   )
