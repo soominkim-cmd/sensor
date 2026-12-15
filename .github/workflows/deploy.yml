@@ -40,6 +40,21 @@ jobs:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
 
+      - name: Build THRESHOLD (/threshold/)
+        working-directory: threshold
+        run: |
+          npm ci
+          npm run build
+          rm -rf ../dist/threshold
+          cp -r dist ../dist/threshold
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/threshold/
+          # Publishable (browser) key — not a secret. Secrets override it if set.
+          VITE_SUPABASE_URL: ${{ secrets.THRESHOLD_SUPABASE_URL || 'https://mivzyhojwlgfqjfyphkd.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.THRESHOLD_SUPABASE_ANON_KEY || 'sb_publishable_xXdSz1bg7cUhLVANwmlzxQ_12asiwbF' }}
+          VITE_DEPLOYED_INTERFACE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/threshold/interface/
+          VITE_GITHUB_URL: ${{ github.server_url }}/${{ github.repository }}/tree/main/threshold
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 

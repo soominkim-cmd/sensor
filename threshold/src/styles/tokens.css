@@ -1,0 +1,135 @@
+/* ==========================================================================
+   OFFLOAD H04 — Design Tokens
+   Shared by Overview and Interface. No colour outside this list is used.
+   ========================================================================== */
+
+:root {
+  /* Colour — Monochromatic Interface + Signal Red Specimen.
+     The UI, robot, conveyor, gauges, states and charts are achromatic.
+     Signal Red is reserved for the tomato specimen particles only. */
+  --color-bg-primary: #14171c;
+  --color-bg-secondary: #1b1c1e;
+  --color-bg-elevated: #242528;
+  --color-text-primary: #e5e5e5;
+  --color-text-secondary: #a3a3a3;
+  --color-text-muted: #626262;
+  --color-border: #333333;
+  --color-technical-white: #e5e5e5;
+  --color-technical-grey: #a3a3a3;
+  --color-signal-red: #ff2828;
+
+  /* Semantic aliases (kept so components need no refactor). States are told
+     apart by text, icon and brightness — never by hue. */
+  --color-specimen-red: var(--color-signal-red);
+  --color-active-contact: var(--color-technical-white);
+  --color-tactile-green: var(--color-text-primary);
+  --color-warning: var(--color-text-primary);
+
+  /* Typography — families */
+  --font-sans: 'Inter', 'Pretendard Variable', 'Pretendard', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'Pretendard Variable', monospace;
+
+  /* Typography — scale (mobile → desktop through clamp) */
+  --fs-display: clamp(48px, 6.667vw, 96px);
+  --fs-h1: clamp(40px, 5vw, 72px);
+  --fs-h2: clamp(32px, 3.334vw, 48px);
+  --fs-h3: clamp(22px, 1.945vw, 28px);
+  --fs-body-lg: clamp(16px, 1.25vw, 18px);
+  --fs-body: clamp(15px, 1.112vw, 16px);
+  --fs-caption: clamp(12px, 0.903vw, 13px);
+  --fs-data: clamp(24px, 2.223vw, 32px);
+
+  --lh-display: 1.02;
+  --lh-h1: 1.08;
+  --lh-h2: 1.15;
+  --lh-h3: 1.3;
+  --lh-body: 1.7;
+  --lh-caption: 1.5;
+
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+
+  /* Spacing — 4px base */
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-48: 48px;
+  --space-64: 64px;
+  --space-80: 80px;
+  --space-96: 96px;
+  --space-128: 128px;
+  --space-160: 160px;
+
+  /* Radius */
+  --radius-0: 0px;
+  --radius-4: 4px;
+  --radius-8: 8px;
+  --radius-12: 12px;
+  --radius-pill: 999px;
+
+  /* Technical line system */
+  --line-silhouette: 0.85px;
+  --line-structure: 0.55px;
+  --line-mesh: 0.32px;
+  --line-wire: 0.22px;
+  --line-axis: 0.35px;
+  --line-force: 1.1px;
+
+  /* Layout — mobile default */
+  --grid-columns: 4;
+  --grid-margin: 20px;
+  --grid-gutter: 12px;
+  --content-max: 1440px;
+  --section-gap: var(--space-80);
+  --header-height: 60px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-fast: 200ms;
+  --dur-base: 360ms;
+  --dur-slow: 500ms;
+}
+
+/* Deep Cobalt Blueprint — same roles, blueprint paper and pale linework.
+   Signal Red stays reserved for the specimen. */
+:root[data-theme='blueprint'] {
+  --color-bg-primary: #0b1d45;
+  --color-bg-secondary: #10265a;
+  --color-bg-elevated: #163170;
+  --color-text-primary: #e8eefa;
+  --color-text-secondary: #a9b8d9;
+  --color-text-muted: #6f82ae;
+  --color-border: #2a447f;
+  --color-technical-white: #e8eefa;
+  --color-technical-grey: #a9b8d9;
+  --color-signal-red: #ff2828;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --grid-columns: 8;
+    --grid-margin: 32px;
+    --grid-gutter: 24px;
+    --section-gap: var(--space-96);
+    --header-height: 64px;
+  }
+}
+
+@media (min-width: 1120px) {
+  :root {
+    --grid-columns: 12;
+    --grid-margin: 64px;
+    --grid-gutter: 24px;
+    --section-gap: var(--space-128);
+  }
+}
+
+@media (min-width: 1600px) {
+  :root {
+    --section-gap: var(--space-160);
+  }
+}
