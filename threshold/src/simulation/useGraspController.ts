@@ -356,7 +356,8 @@ export function useGraspController(layout: WorkLayout = 'side'): GraspView {
 
     // no fading: a specimen only leaves the view by moving out of the frame
     const opacity = tomatoOpacity.current;
-    const visible = (onBelt.current || attached.current || parked.current !== null) && opacity > 0.01;
+    // a specimen handed over to the next station is out of the frame: never drawn
+    const visible = (onBelt.current || attached.current) && opacity > 0.01;
     const centre: P = attached.current ? handToScene(pose.current, GRIP_CENTRE) : parked.current ?? [tomatoX.current, LINE.work[1]];
 
     if (expId.current !== null && hs.raw !== null && now - lastSample.current >= SAMPLE_INTERVAL_MS) {

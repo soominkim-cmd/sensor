@@ -238,8 +238,8 @@ const LAYOUT_POSES: Record<WorkLayout, PoseSet> = {
     return: () => ({ wrist: [400, -127], handRot: 0, hand: handPose(0) }),
     transferMid: () => ({ wrist: [380, 33], handRot: -4, hand: handPose(1) }),
     /** Entirely above the top edge. */
-    transferOut: () => ({ wrist: [470, -237], handRot: -6, hand: handPose(1) }),
-    stow: () => ({ wrist: [470, -249], handRot: -6, hand: handPose(0.3) }),
+    transferOut: () => ({ wrist: [470, -480], handRot: -6, hand: handPose(1) }),
+    stow: () => ({ wrist: [470, -492], handRot: -6, hand: handPose(0.3) }),
   },
 };
 
