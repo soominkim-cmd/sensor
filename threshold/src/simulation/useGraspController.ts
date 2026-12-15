@@ -53,6 +53,9 @@ export const GRASP_STATUS_LABEL: Record<GraspState, string> = {
   ERROR: 'Input Unavailable',
 };
 
+/** The specimen must read as absent this long (ms) during a run before it counts as removed. */
+const REMOVAL_HOLD_MS = 1500;
+
 export const GRASP_STEPS = ['Incoming', 'Positioning', 'Grasp', 'Lift', 'Transfer'];
 
 /** Current step index for Incoming → Positioning → Grasp → Lift → Transfer (5 = all complete). */
@@ -124,6 +127,7 @@ export function useGraspController(layout: WorkLayout = 'side'): GraspView {
   const pose = useRef<RobotPose>(KEY_POSES.idle(layout));
   /** Specimen set down off-frame at the next station (stays where the hand left it). */
   const parked = useRef<P | null>(null);
+  const absentSince = useRef<number | null>(null);
   const seg = useRef<Segment | null>(null);
   const attached = useRef(false);
   const onBelt = useRef(false);
@@ -314,8 +318,14 @@ export function useGraspController(layout: WorkLayout = 'side'): GraspView {
     } else if (s === 'IDLE' && present && !awaitingRemoval.current && !carrying.current) {
       beginRun();
     } else if (!present && ['INCOMING', 'POSITIONING', 'APPROACHING', 'PRE_SHAPING', 'GRASPING'].includes(s)) {
-      abort();
+      // a real sensor dips for a moment while the tomato settles: only a sustained absence is a removal
+      if (absentSince.current === null) absentSince.current = now;
+      else if (now - absentSince.current >= REMOVAL_HOLD_MS) {
+        absentSince.current = null;
+        abort();
+      }
     }
+    if (present) absentSince.current = null;
     // once lifted, the run continues to the next station even if the real specimen is removed
 
     // robot motion
