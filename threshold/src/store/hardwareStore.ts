@@ -133,7 +133,7 @@ export const hw = {
     this.updateCalibration({
       objectDetectionThreshold: Math.round(base + gap * 0.5),
       objectReleaseThreshold: Math.round(base + gap * 0.3),
-      compressionInputRange: Math.max(100, Math.round(calibration.sensorMaximum - Math.round(raw))),
+      compressionInputRange: Math.max(100, Math.min(DEFAULT_CALIBRATION.compressionInputRange, Math.round(calibration.sensorMaximum - Math.round(raw)))),
     });
     void logExperiment({ experiment: 'calibration', mode: hardware.get().mode, summary: { step: 'loaded', loadedRaw: Math.round(raw), ...calibration } });
     return true;

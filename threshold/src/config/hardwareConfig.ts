@@ -33,7 +33,7 @@ export const DEFAULT_CALIBRATION: Calibration = {
   signalDirection: 1,
   smoothingAlpha: 0.35,
   debounceMs: 300,
-  compressionInputRange: 600,
+  compressionInputRange: 420,
 };
 
 /** Demo adapter model — only used in Demo Mode. */
