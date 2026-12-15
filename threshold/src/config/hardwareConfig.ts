@@ -50,7 +50,7 @@ export const LIVE = {
   supabaseUrl: (import.meta.env.VITE_SUPABASE_URL as string | undefined) || '',
   supabaseAnonKey: (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) || '',
   /** No sensor row update for this long → Disconnected. */
-  staleAfterMs: 3000,
+  staleAfterMs: 4000,
   /** Light command without a confirmed response after this long → Command Failed. */
   lightTimeoutMs: 4000,
 };

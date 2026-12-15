@@ -6,3 +6,4 @@ dist
 
 bridge/.env
 dist-preview
+bridge/.bridge.lock

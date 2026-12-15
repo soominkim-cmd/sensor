@@ -38,6 +38,7 @@ BAUD = 9600
 SYNC_INTERVAL = 0.1     # s — one round trip per loop, sensor pushed at most 10x per second
 ACK_TIMEOUT = 2.5       # s — no LED_STATUS / PONG in time -> command failed
 PING_EVERY = 5.0        # s — board liveness check
+NO_PONG_RESET = 12.0    # s — board streams values but ignores commands -> reopen the port (resets the UNO)
 SERIAL_SILENCE = 2.0    # s — no line from the board for this long -> serial lost
 STATUS_AFTER = 0.7      # s — no LED_STATUS yet -> ask with STATUS once
 REPORT_EVERY = 2.0      # s — console status line
@@ -88,6 +89,7 @@ class Board:
         self.lock = threading.Lock()
         self.latest_raw = None
         self.sensor_lines = 0
+        self.opened_at = 0.0
         self.last_line_at = 0.0
         self.events = queue.Queue()   # ("led", value) / ("pong", None)
         self.stop = False
@@ -102,11 +104,16 @@ class Board:
             if not self.ser:
                 return False
             try:
-                self.ser.write((text + "\n").encode("ascii"))
+                self.ser.write(("\n" + text + "\n").encode("ascii"))
+                self.ser.flush()
                 return True
             except (serial.SerialException, OSError):
                 self._close("write failed")
                 return False
+
+    def reset(self):
+        with self.lock:
+            self._close("reset")
 
     def _close(self, why):
         if self.ser:
@@ -126,7 +133,7 @@ class Board:
                 print(f"[serial] no Arduino found. Ports: {found}. Check the USB cable, or use --port")
             return False
         try:
-            s = serial.Serial(port, BAUD, timeout=0.2)
+            s = serial.Serial(port, BAUD, timeout=0.2, exclusive=True)  # one program per port
         except (serial.SerialException, OSError) as e:
             print(f"[serial] cannot open {port}: {e}")
             return False
@@ -136,6 +143,7 @@ class Board:
             self.ser = s
         self.port = port
         self.last_line_at = time.time()
+        self.opened_at = time.time()
         print(f"[serial] open {port} @ {BAUD}")
         self.write("STATUS")
         return True
@@ -189,6 +197,17 @@ class Cloud:
         return r.json()
 
 
+def single_instance():
+    """Two bridges on one port split the lines between them (values flicker, LED answers get lost)."""
+    import fcntl
+    lock = open(os.path.join(HERE, ".bridge.lock"), "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        sys.exit("Another bridge is already running. Stop it first:  pkill -f threshold_bridge.py")
+    return lock
+
+
 def main():
     ap = argparse.ArgumentParser(description="THRESHOLD H04 serial bridge")
     ap.add_argument("--port", help="serial port, e.g. /dev/cu.usbmodem1101 (auto-detected if omitted)")
@@ -201,6 +220,7 @@ def main():
         print(f"auto-detected: {find_port()}")
         return
 
+    _lock = single_instance()  # noqa: F841 (held for the lifetime of the process)
     load_env(os.path.join(HERE, ".env"))
     url = os.environ.get("SUPABASE_URL", "")
     key = os.environ.get("SUPABASE_ANON_KEY", "")
@@ -215,6 +235,7 @@ def main():
     acks = []
     pong = False
     last_ping = 0.0
+    last_pong = time.time()
     cloud_ok = None
     last_report = 0.0
     print("[bridge] running — Ctrl+C to stop")
@@ -230,6 +251,7 @@ def main():
                 break
             if kind == "pong":
                 pong = True
+                last_pong = at
                 for i, c in enumerate(inflight):
                     if c[1] == "PING":
                         acks.append({"id": c[0], "ok": True, "value": None})
@@ -255,6 +277,11 @@ def main():
         if board.ser and t0 - last_ping > PING_EVERY:
             board.write("PING")
             last_ping = t0
+        # values keep arriving but the board stopped answering: reopen the port (the UNO resets)
+        if board.ser and board.opened_at and t0 - max(last_pong, board.opened_at) > NO_PONG_RESET:
+            print("[serial] board does not answer commands, reconnecting")
+            board.reset()
+            last_pong = time.time()
 
         raw = board.latest_raw if board.ok else None
         try:

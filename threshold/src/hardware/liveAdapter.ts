@@ -96,8 +96,7 @@ export class LiveAdapter implements HardwareAdapter {
         .subscribe((s) => {
           if (s === 'SUBSCRIBED') this.checkFresh();
           else if ((s === 'CHANNEL_ERROR' || s === 'TIMED_OUT' || s === 'CLOSED') && this.channel) {
-            // not closed by us → reconnect
-            this.setStatus('disconnected', '실시간 채널 연결이 끊어졌습니다. 다시 연결합니다.');
+            // not closed by us → rejoin quietly; the stale-data watchdog decides what the UI shows
             this.scheduleRejoin();
           }
         });
@@ -112,7 +111,7 @@ export class LiveAdapter implements HardwareAdapter {
   private retrying = false;
   private scheduleRejoin() {
     if (this.rejoin) return;
-    this.retrying = true;
+    this.retrying = true; // keep the current status while rejoining
     this.rejoin = window.setTimeout(() => {
       this.rejoin = null;
       this.teardown();
