@@ -63,8 +63,8 @@
   },
   "middle": {
    "base": [
-    806,
-    1318
+    732,
+    1260
    ],
    "segs": [
     "f2a",
@@ -72,34 +72,32 @@
     "f2c"
    ],
    "rest": [
-    4,
+    -2,
     -6,
-    -8
+    -14
    ],
    "flip": false,
    "dir": 1,
    "back": true,
-   "sc": 0.75
+   "sc": 0.92
   },
   "ring": {
    "base": [
-    892,
-    1318
+    940,
+    1394
    ],
    "segs": [
-    "f3a",
     "f3b",
     "f3c"
    ],
    "rest": [
-    -4,
-    6,
-    8
+    -8,
+    12
    ],
-   "flip": true,
+   "flip": false,
    "dir": -1,
    "back": true,
-   "sc": 0.75
+   "sc": 0.92
   },
   "thumb": {
    "base": [

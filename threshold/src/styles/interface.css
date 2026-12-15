@@ -825,3 +825,8 @@
 .calib__step button { width: 26px; height: 26px; border: 1px solid currentColor; border-radius: 6px; background: none; color: inherit; opacity: .8; }
 .calib__actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .calib__actions .btn { min-height: 38px; padding: 0 8px; justify-content: center; }
+/* theme toggle sits in the header next to Overview */
+@media (max-width: 389px) {
+  .ihead__right { gap: 0; }
+  .ihead__overview { padding-inline: var(--space-4) 0; }
+}

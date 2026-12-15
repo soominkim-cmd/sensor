@@ -35,6 +35,7 @@ export function InterfaceHeader() {
           <button type="button" className="ihead__status" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen((o) => !o)}>
             <StatusIndicator state={status} mode={mode} />
           </button>
+          <ThemeToggle compact />
           <a href={project.overviewUrl} className="ihead__overview">
             Overview
           </a>

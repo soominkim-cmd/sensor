@@ -846,6 +846,6 @@
 
 /* H04 — pixel assets from the parts sheet (white + luminance alpha) */
 .h04-sprite image { pointer-events: none; }
-.h04-finger--back { opacity: 0.38; }
+.h04-finger--back { opacity: 0.6; }
 .h04-pad { opacity: 0.7; transition: opacity 0.2s ease, filter 0.2s ease; }
 .h04-pad.is-contact { opacity: 1; filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.55)); }
