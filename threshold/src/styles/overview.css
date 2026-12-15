@@ -3773,3 +3773,9 @@ h4 {
 .place.is-on .place__tomato{animation:none;opacity:1}
 .place__shadow{transform:none;transition:opacity .6s ease}
 .place.is-on .place__shadow{transition:opacity .6s ease}
+
+/* Lamp 3D model: fill the 4:3 frame explicitly so Safari never sizes the SVG
+   by its own 660×680 aspect (which pushed the platform below the frame). */
+.hw3__model .lamp3d { height: 100%; }
+.hw3__model .lamp3d__stage { position: relative; }
+.hw3__model .lamp3d__stage svg { position: absolute; inset: 0; }
