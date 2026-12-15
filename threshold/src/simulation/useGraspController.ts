@@ -17,10 +17,9 @@ import { GRASP_CONTACT_FULL, GRASP_CONTACT_TIPS } from './contactModel';
  *
  * The specimen rides the belt in from outside the left edge and the belt stops
  * at the pickup zone. After a stable hold the hand carries it up and out of the
- * frame to the next station, then returns. Removing the real specimen before
- * the lift aborts the run: the hand releases and the belt carries the specimen
- * out. After a completed run, the real specimen must be removed once before a
- * new run can start (it is still on the OFFLOAD platform).
+ * frame to the next station, then returns. Once detected, a run always completes
+ * (sensor dips do not cancel it). After a completed run, the real specimen must
+ * be removed once before a new run can start (it is still on the platform).
  */
 export type GraspState =
   | 'IDLE'
@@ -52,9 +51,6 @@ export const GRASP_STATUS_LABEL: Record<GraspState, string> = {
   RELEASING: 'Releasing',
   ERROR: 'Input Unavailable',
 };
-
-/** The specimen must read as absent this long (ms) during a run before it counts as removed. */
-const REMOVAL_HOLD_MS = 1500;
 
 export const GRASP_STEPS = ['Incoming', 'Positioning', 'Grasp', 'Lift', 'Transfer'];
 
@@ -127,7 +123,6 @@ export function useGraspController(layout: WorkLayout = 'side'): GraspView {
   const pose = useRef<RobotPose>(KEY_POSES.idle(layout));
   /** Specimen set down off-frame at the next station (stays where the hand left it). */
   const parked = useRef<P | null>(null);
-  const absentSince = useRef<number | null>(null);
   const seg = useRef<Segment | null>(null);
   const attached = useRef(false);
   const onBelt = useRef(false);
@@ -187,27 +182,6 @@ export function useGraspController(layout: WorkLayout = 'side'): GraspView {
     attached.current = false;
     onBelt.current = true;
     carrying.current = true;
-  };
-
-  const abort = () => {
-    setState('RELEASING');
-    event('Specimen Removed');
-    const open = () => {
-      attached.current = false;
-      contact.current = [];
-      go(KEY_POSES.release(), T.release, () => {
-        carryOut();
-        finish('Interrupted');
-        returnHome();
-      });
-    };
-    if (attached.current) go(KEY_POSES.enveloping(), T.lower, open); // set it back on the belt first
-    else if (contact.current.length) open();
-    else {
-      carryOut();
-      finish('Interrupted');
-      returnHome();
-    }
   };
 
   const beginRun = () => {
@@ -317,15 +291,9 @@ export function useGraspController(layout: WorkLayout = 'side'): GraspView {
       st.current = seg.current ? 'RETURNING' : 'IDLE';
     } else if (s === 'IDLE' && present && !awaitingRemoval.current && !carrying.current) {
       beginRun();
-    } else if (!present && ['INCOMING', 'POSITIONING', 'APPROACHING', 'PRE_SHAPING', 'GRASPING'].includes(s)) {
-      // a real sensor dips for a moment while the tomato settles: only a sustained absence is a removal
-      if (absentSince.current === null) absentSince.current = now;
-      else if (now - absentSince.current >= REMOVAL_HOLD_MS) {
-        absentSince.current = null;
-        abort();
-      }
     }
-    if (present) absentSince.current = null;
+    // once detected, the run always continues: the hand picks the tomato up and transfers it,
+    // even if the real sensor reading drops (a resting tomato can read close to empty)
     // once lifted, the run continues to the next station even if the real specimen is removed
 
     // robot motion
