@@ -1,4 +1,4 @@
-import { H04Mesh as RobotMesh } from '../components/robotics/H04Mesh';
+import { H04Sprite as RobotMesh } from '../components/robotics/H04Sprite';
 import { Tomato } from '../components/graphics/Tomato';
 import { HERO_POSE, handToScene, GRIP_CENTRE, R, REGION_IDS } from '../robotics/h04';
 import { useScrollProgress, viewBoxAt } from '../components/Explore';

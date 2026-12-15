@@ -1,11 +1,8 @@
 node_modules
 dist
-dist-preview
-*.tsbuildinfo
-.venv
-__pycache__
 .env
-.env.local
 .env.*
 !.env.example
+
 bridge/.env
+dist-preview

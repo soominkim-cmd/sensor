@@ -1,0 +1,123 @@
+{
+ "scale": 0.47,
+ "fingerScale": 0.36,
+ "parts": {
+  "upper": {
+   "cx": 938,
+   "cy": 78,
+   "rot": 0,
+   "flip": false,
+   "s": 0.46
+  },
+  "elbow": {
+   "cx": 899,
+   "cy": 307,
+   "rot": 0,
+   "flip": false,
+   "s": 0.42
+  },
+  "sphere": {
+   "cx": 897,
+   "cy": 613,
+   "rot": 0,
+   "flip": false
+  },
+  "neck": {
+   "cx": 940,
+   "cy": 872,
+   "rot": 0,
+   "flip": false
+  },
+  "wrist": {
+   "cx": 926,
+   "cy": 1131,
+   "rot": 0,
+   "flip": false
+  },
+  "palm": {
+   "cx": 849,
+   "cy": 1341,
+   "rot": 0,
+   "flip": false
+  }
+ },
+ "fingers": {
+  "index": {
+   "base": [
+    712,
+    1256
+   ],
+   "segs": [
+    "f1a",
+    "f1b",
+    "f1c"
+   ],
+   "rest": [
+    -2,
+    -6,
+    -14
+   ],
+   "flip": false,
+   "dir": 1,
+   "back": false
+  },
+  "middle": {
+   "base": [
+    806,
+    1318
+   ],
+   "segs": [
+    "f2a",
+    "f2b",
+    "f2c"
+   ],
+   "rest": [
+    4,
+    -6,
+    -8
+   ],
+   "flip": false,
+   "dir": 1,
+   "back": true,
+   "sc": 0.75
+  },
+  "ring": {
+   "base": [
+    892,
+    1318
+   ],
+   "segs": [
+    "f3a",
+    "f3b",
+    "f3c"
+   ],
+   "rest": [
+    -4,
+    6,
+    8
+   ],
+   "flip": true,
+   "dir": -1,
+   "back": true,
+   "sc": 0.75
+  },
+  "thumb": {
+   "base": [
+    958,
+    1392
+   ],
+   "segs": [
+    "f4b",
+    "f4c"
+   ],
+   "rest": [
+    -8,
+    12
+   ],
+   "flip": false,
+   "dir": -1,
+   "back": false
+  }
+ },
+ "overlap": 0.1
+}

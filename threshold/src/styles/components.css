@@ -843,3 +843,9 @@
 .tech .h04-mesh .m-part--pad .m-fill { fill: var(--color-technical-white); fill-opacity: 0.05; }
 .tech .h04-mesh .m-part--on .m-fill { fill: var(--color-technical-white); fill-opacity: 0.2; }
 .tech .h04-mesh .m-cable { stroke: var(--color-technical-white); stroke-width: 0.6px; stroke-opacity: 0.6; }
+
+/* H04 — pixel assets from the parts sheet (white + luminance alpha) */
+.h04-sprite image { pointer-events: none; }
+.h04-finger--back { opacity: 0.38; }
+.h04-pad { opacity: 0.7; transition: opacity 0.2s ease, filter 0.2s ease; }
+.h04-pad.is-contact { opacity: 1; filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.55)); }
