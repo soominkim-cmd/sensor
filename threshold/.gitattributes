@@ -1,3 +1,14 @@
-*.webp -filter -diff -merge binary
-*.png -filter -diff -merge binary
-*.jpg -filter -diff -merge binary
+# THRESHOLD assets are served directly by GitHub Pages.
+# Store them as normal Git blobs (not Git LFS pointers), overriding the
+# repository-wide LFS rules in /.gitattributes. LFS pointers are deployed
+# as text files and show up as broken images.
+*.webp  -filter -diff -merge binary
+*.png   -filter -diff -merge binary
+*.jpg   -filter -diff -merge binary
+*.jpeg  -filter -diff -merge binary
+*.gif   -filter -diff -merge binary
+*.svg   -filter -diff -merge -text
+*.mp4   -filter -diff -merge binary
+*.webm  -filter -diff -merge binary
+*.woff  -filter -diff -merge binary
+*.woff2 -filter -diff -merge binary

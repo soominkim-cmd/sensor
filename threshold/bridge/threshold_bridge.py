@@ -24,6 +24,7 @@ import argparse
 import collections
 import os
 import queue
+import re
 import sys
 import threading
 import time
@@ -35,9 +36,12 @@ from serial.tools import list_ports
 HERE = os.path.dirname(os.path.abspath(__file__))
 BAUD = 9600
 SYNC_INTERVAL = 0.1     # s — one round trip per loop, sensor pushed at most 10x per second
-ACK_TIMEOUT = 2.0       # s — no LED_STATUS / PONG in time -> command failed
+ACK_TIMEOUT = 2.5       # s — no LED_STATUS / PONG in time -> command failed
 PING_EVERY = 5.0        # s — board liveness check
 SERIAL_SILENCE = 2.0    # s — no line from the board for this long -> serial lost
+STATUS_AFTER = 0.7      # s — no LED_STATUS yet -> ask with STATUS once
+REPORT_EVERY = 2.0      # s — console status line
+SENSOR_LINE = re.compile(r"^\s*(?:[A-Za-z_][A-Za-z0-9_ ]*[:=]\s*)?(\d{1,4})\s*$")
 
 
 def load_env(path):
@@ -50,6 +54,16 @@ def load_env(path):
                 continue
             k, v = line.split("=", 1)
             os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
+def matches(command, want, level):
+    if command == "LED_ON":
+        return level > 0
+    if command == "LED_OFF":
+        return level == 0
+    if command == "LED" and want is not None:
+        return level == want
+    return True  # STATUS
 
 
 def find_port():
@@ -71,6 +85,7 @@ class Board:
         self.ser = None
         self.lock = threading.Lock()
         self.latest_raw = None
+        self.sensor_lines = 0
         self.last_line_at = 0.0
         self.events = queue.Queue()   # ("led", value) / ("pong", None)
         self.stop = False
@@ -135,17 +150,20 @@ class Board:
                     self._close("no data")
                 continue
             self.last_line_at = time.time()
-            if line.isdigit():
-                v = int(line)
-                if 0 <= v <= 1023:
-                    self.latest_raw = v
-            elif line.startswith("LED_STATUS:"):
-                try:
-                    self.events.put(("led", int(line.split(":", 1)[1])))
-                except ValueError:
-                    pass
-            elif line == "PONG":
-                self.events.put(("pong", None))
+            if line.upper().startswith("LED_STATUS"):
+                m = re.search(r"(\d+)", line)
+                if m:
+                    self.events.put(("led", int(m.group(1)), time.time()))
+            elif line.upper() == "PONG":
+                self.events.put(("pong", None, time.time()))
+            else:
+                # sensor line: "512" (also tolerates "A0: 512" / "raw=512")
+                m = SENSOR_LINE.match(line)
+                if m:
+                    v = int(m.group(1))
+                    if 0 <= v <= 1023:
+                        self.latest_raw = v
+                        self.sensor_lines += 1
 
 
 class Cloud:
@@ -192,6 +210,7 @@ def main():
     pong = False
     last_ping = 0.0
     cloud_ok = None
+    last_report = 0.0
     print("[bridge] running — Ctrl+C to stop")
 
     while True:
@@ -200,7 +219,7 @@ def main():
         # board responses -> acks (matched first-in, first-out)
         while True:
             try:
-                kind, value = board.events.get_nowait()
+                kind, value, at = board.events.get_nowait()
             except queue.Empty:
                 break
             if kind == "pong":
@@ -212,11 +231,16 @@ def main():
                         break
             else:
                 for i, c in enumerate(inflight):
-                    if c[1] != "PING":
+                    # only a response that arrived after the command and matches it confirms it
+                    if c[1] != "PING" and at >= c[2] and matches(c[1], c[3] if len(c) > 3 and not isinstance(c[3], bool) else None, value):
                         acks.append({"id": c[0], "ok": True, "value": value})
                         del inflight[i]
                         print(f"[led] confirmed LED_STATUS:{value} (command {c[0]})")
                         break
+        for c in inflight:
+            if c[1] != "PING" and len(c) == 4 and t0 - c[2] > STATUS_AFTER:
+                board.write("STATUS")  # firmware answers LED_STATUS:<0-255>
+                c.append(True)
         while inflight and t0 - inflight[0][2] > ACK_TIMEOUT:
             c = inflight.popleft()
             acks.append({"id": c[0], "ok": False, "value": None})
@@ -242,12 +266,23 @@ def main():
 
         for c in commands:
             line = f"LED:{c['value']}" if c["command"] == "LED" else c["command"]
+            if c["command"] in ("LED_ON", "LED_OFF", "LED"):
+                # a newer light command supersedes unconfirmed older ones
+                for old in [o for o in inflight if o[1] in ("LED_ON", "LED_OFF", "LED")]:
+                    inflight.remove(old)
+                    acks.append({"id": old[0], "ok": False, "value": None})
             if board.write(line):
-                inflight.append([c["id"], c["command"], time.time()])
+                inflight.append([c["id"], c["command"], time.time(), c.get("value")])
                 print(f"[led] sent {line} (command {c['id']})")
             else:
                 acks.append({"id": c["id"], "ok": False, "value": None})
                 print(f"[led] board not connected, {line} failed")
+
+        if t0 - last_report > REPORT_EVERY:
+            last_report = t0
+            print(f"[status] serial={'ok ' + str(board.port) if board.ok else 'not connected'} | "
+                  f"sensor={board.latest_raw if board.ok else '-'} ({board.sensor_lines} lines) | "
+                  f"cloud={'ok' if cloud_ok else 'retrying'}")
 
         dt = time.time() - t0
         if dt < SYNC_INTERVAL:
