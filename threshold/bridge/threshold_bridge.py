@@ -72,6 +72,8 @@ def find_port():
                  or (p.manufacturer or "").lower().startswith("arduino")
                  or (p.vid in (0x2341, 0x2A03, 0x1A86, 0x0403))]
     # on macOS prefer /dev/cu.* (call-out) over /dev/tty.*
+    if not preferred:  # any USB serial device (other boards / adapters)
+        preferred = [p for p in ports if "usb" in p.device.lower() and "bluetooth" not in p.device.lower()]
     preferred.sort(key=lambda p: (not p.device.startswith("/dev/cu."), p.device))
     return preferred[0].device if preferred else None
 
@@ -118,6 +120,10 @@ class Board:
     def _open(self):
         port = self.port_arg or find_port()
         if not port:
+            if time.time() - getattr(self, "_warned", 0) > 10:
+                self._warned = time.time()
+                found = ", ".join(p.device for p in list_ports.comports()) or "none"
+                print(f"[serial] no Arduino found. Ports: {found}. Check the USB cable, or use --port")
             return False
         try:
             s = serial.Serial(port, BAUD, timeout=0.2)
