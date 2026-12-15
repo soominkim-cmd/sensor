@@ -3774,8 +3774,10 @@ h4 {
 .place__shadow{transform:none;transition:opacity .6s ease}
 .place.is-on .place__shadow{transition:opacity .6s ease}
 
-/* Lamp 3D model: fill the 4:3 frame explicitly so Safari never sizes the SVG
-   by its own 660×680 aspect (which pushed the platform below the frame). */
-.hw3__model .lamp3d { height: 100%; }
-.hw3__model .lamp3d__stage { position: relative; }
-.hw3__model .lamp3d__stage svg { position: absolute; inset: 0; }
+/* Lamp 3D model: absolute layout inside the 4:3 frame. No percentage heights or
+   grid rows, so Safari and Chrome size the drawing identically (fits, never cut). */
+.hw3__model { position: relative; display: block; }
+.hw3__model .lamp3d { position: absolute; inset: 0; display: block; }
+.hw3__model .lamp3d__stage { position: absolute; inset: 0 0 35px 0; }
+.hw3__model .lamp3d__stage svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hw3__model .lamp3d__hint { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; }
