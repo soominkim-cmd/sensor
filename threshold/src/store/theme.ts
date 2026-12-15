@@ -29,5 +29,14 @@ export function setTheme(t: Theme) {
     /* ignore */
   }
 }
-// first paint: the Overview is Dark; the Interface applies the stored choice itself
-applyTheme(location.hash.startsWith('#/interface') ? themeStore.get().theme : 'dark');
+/** The Overview's own mode, chosen with the Dark / Blueprint switch on the hero render. */
+export const OVERVIEW_MODE_KEY = 'threshold:lens';
+export function overviewTheme(): Theme {
+  try {
+    return localStorage.getItem(OVERVIEW_MODE_KEY) === 'blueprint' ? 'blueprint' : 'dark';
+  } catch {
+    return 'dark';
+  }
+}
+// first paint: the Interface applies its stored choice, the Overview its own mode
+applyTheme(location.hash.startsWith('#/interface') ? themeStore.get().theme : overviewTheme());

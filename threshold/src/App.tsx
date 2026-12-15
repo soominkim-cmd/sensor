@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { OverviewPage } from './pages/OverviewPage';
-import { applyTheme } from './store/theme';
+import { applyTheme, overviewTheme } from './store/theme';
 
 
 function ScrollReset() {
@@ -15,9 +15,9 @@ function ScrollReset() {
   return null;
 }
 
-/** The Overview is always Dark; the Dark / Blueprint choice exists only in the mobile Interface. */
+/** The Overview follows the Dark / Blueprint switch on the hero render (the switch re-applies it on change). */
 function ThemeScope() {
-  useEffect(() => applyTheme('dark'), []);
+  useEffect(() => applyTheme(overviewTheme()), []);
   return null;
 }
 

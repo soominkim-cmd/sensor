@@ -1,3 +1,4 @@
+import { applyTheme, OVERVIEW_MODE_KEY } from '../store/theme';
 import { useEffect, useRef, useState } from 'react';
 import { Tomato } from './graphics/Tomato';
 import { assetUrl } from '../config/assets';
@@ -121,7 +122,7 @@ export function TechnicalLamp({ title, viewBox }: { title?: string; viewBox?: st
  * lens rests on the specimen.
  */
 type LensMode = 'dark' | 'blueprint';
-const LENS_KEY = 'threshold:lens';
+const LENS_KEY = OVERVIEW_MODE_KEY;
 
 export function RenderReveal({ alt, src, title, children }: { alt: string; src: string; title?: string; children?: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -140,6 +141,8 @@ export function RenderReveal({ alt, src, title, children }: { alt: string; src: 
       /* storage unavailable */
     }
   };
+  // the switch changes the whole Overview, not only the lens
+  useEffect(() => applyTheme(mode), [mode]);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
