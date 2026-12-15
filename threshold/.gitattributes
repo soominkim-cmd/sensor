@@ -1,0 +1,3 @@
+*.webp -filter -diff -merge binary
+*.png -filter -diff -merge binary
+*.jpg -filter -diff -merge binary
