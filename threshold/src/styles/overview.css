@@ -3798,6 +3798,13 @@ h4 {
 .pzoom__specs dt { color: var(--color-text-muted); }
 .pzoom__specs dd { margin: 0; color: var(--color-text-primary); }
 @media (max-width: 767px) {
-  .pzoom__specs { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+  .pzoom__specs { grid-template-columns: minmax(0, 1fr); gap: 2px; font-size: 12px; margin-top: var(--space-12); }
+  .pzoom__copy { padding-bottom: 76px; }
   .pzoom__specs div { display: flex; justify-content: space-between; gap: var(--space-16); }
 }
+
+/* Product image for the zoom stops after the line drawing */
+.pzoom__photo { pointer-events: none; opacity: 0; transition: opacity 0.6s ease; }
+.pzoom__photo.is-on { opacity: 1; }
+.pzoom__svg--drag { transition: opacity 0.6s ease; }
+.pzoom__svg--drag.is-off { opacity: 0; pointer-events: none; }
