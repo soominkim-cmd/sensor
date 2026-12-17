@@ -19,7 +19,7 @@ function exportCsv(e: Experiment) {
   const rows = e.samples.map((s) =>
     [s.timestamp, s.rawValue, s.normalizedValue, s.baseline, s.relativeInput, s.simulatedJointAngles.mcp, s.simulatedJointAngles.pip, s.simulatedJointAngles.dip, s.simulatedContactRegions.join(' '), evAt.get(s.timestamp) ?? ''].join(','),
   );
-  const blob = new Blob([[`# OFFLOAD H04 Experiment ${pad(e.id)} (${typeLabel(e.type)}, ${e.source})`, head.join(','), ...rows].join('\n')], { type: 'text/csv' });
+  const blob = new Blob([[`# THRESHOLD Experiment ${pad(e.id)} (${typeLabel(e.type)}, ${e.source})`, head.join(','), ...rows].join('\n')], { type: 'text/csv' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = `offload-h04-experiment-${pad(e.id)}.csv`;
@@ -85,7 +85,7 @@ export function AnalysisPage() {
               </div>
             </dl>
             <p className="exp__fineprint">
-              Peak와 Average는 기록된 {sel.samples.length}개 샘플의 상대 입력값(0–100, Measured{sel.source === 'demo' ? ' — Demo 입력' : ''})으로 계산했습니다.
+              Peak와 Average는 기록된 {sel.samples.length}개 샘플에서 조명 압력 센서의 상대 입력값(0–100, Measured{sel.source === 'demo' ? ' — Demo 입력' : ''})으로 계산했습니다.
             </p>
           </section>
 
@@ -97,6 +97,7 @@ export function AnalysisPage() {
           <section className="analysis__block" aria-labelledby="joint-title">
               <h2 id="joint-title" className="analysis__h">Simulated Joint Response</h2>
               {sel.samples.length > 1 ? <JointResponseChart e={sel} /> : <p className="c-muted">기록된 샘플이 없습니다.</p>}
+              <p className="exp__fineprint">가상 Allegro Hand의 관절 각도(Simulated)이며, 로봇에서 측정한 값이 아닙니다.</p>
             </section>
 
           <section className="analysis__block" aria-labelledby="tl-title">

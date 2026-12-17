@@ -14,6 +14,15 @@ Korea University, School of Art & Design — Design Prototyping, Track B, 2026.
 
 The Overview's QR code points to the Interface URL.
 
+## Robot model
+
+The virtual robot is the **Allegro Hand V5 Sense** by Wonik Robotics, a commercial robot hand (4 fingers: 3 fingers + 1 thumb, 16 active degrees of freedom, 16 pressure sensing channels, DC motor actuation, tactile feedback). THRESHOLD uses it as the basis for virtual prototyping of agricultural grasping; it does not claim tomato-harvesting performance for the product.
+
+- Geometry and kinematics come from the official repository [Wonikrobotics-git/allegro_hand_ros2_V5_Sense](https://github.com/Wonikrobotics-git/allegro_hand_ros2_V5_Sense) (`urdf/allegro_hand_description_right.urdf`, `meshes/*.stl`), MIT License, Copyright (c) 2026 WonikRobotics_official. The license is included at `public/assets/allegro/LICENSE-allegro_hand_ros2_V5_Sense.txt`.
+- `scripts/allegro/export.py` converts the STL meshes into line data (`public/assets/allegro/allegro-v5-sense.bin`, `src/robotics/allegro/allegro.json`): crease lines from the meshes' own sharp edges, silhouettes and occlusion from decimated copies. Nothing is redrawn.
+- `src/robotics/allegro/allegroModel.ts` applies the URDF joint origins, axes and limits (forward kinematics) and draws the hand as technical line work. `scripts/allegro/solve.py` solves the closed grasp pose within the joint limits.
+- The cylindrical mount above the wrist flange is a virtual visualisation structure, not part of the product.
+
 ## Architecture
 
 ```

@@ -29,7 +29,7 @@ export function InterfaceHeader() {
     <header className="ihead">
       <div className="ihead__inner">
         <Link to="/interface/grasp" className="wordmark ihead__brand" aria-label={`${project.name} ${project.model} Interface`}>
-          <Wordmark suffix={project.model} />
+          <Wordmark suffix={project.modelShort} />
         </Link>
         <div className="ihead__right" ref={panel}>
           <button type="button" className="ihead__status" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen((o) => !o)}>

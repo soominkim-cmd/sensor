@@ -3784,3 +3784,20 @@ h4 {
 
 /* Blueprint mode: the QR block follows the page instead of staying black */
 :root[data-theme='blueprint'] .xp__scan { background: #071634; }
+
+/* Allegro Hand specs (first zoom stop) and drag-to-rotate */
+.pzoom__svg--drag { cursor: grab; touch-action: pan-y; }
+.pzoom__svg--drag:active { cursor: grabbing; }
+.pzoom__specs {
+  margin-top: var(--space-16);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8) var(--space-24);
+  font-size: 13px;
+}
+.pzoom__specs dt { color: var(--color-text-muted); }
+.pzoom__specs dd { margin: 0; color: var(--color-text-primary); }
+@media (max-width: 767px) {
+  .pzoom__specs { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+  .pzoom__specs div { display: flex; justify-content: space-between; gap: var(--space-16); }
+}

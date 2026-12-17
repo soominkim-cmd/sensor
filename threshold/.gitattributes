@@ -12,3 +12,4 @@
 *.webm  -filter -diff -merge binary
 *.woff  -filter -diff -merge binary
 *.woff2 -filter -diff -merge binary
+*.bin   -filter -diff -merge binary

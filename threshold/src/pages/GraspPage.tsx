@@ -44,7 +44,7 @@ export function GraspPage() {
       </div>
 
       <div className="exp__visual">
-        <GraspScene pose={v.pose} tomato={v.tomato} contact={v.contact} belt={v.belt} layout={layout} title={`H04 hand, conveyor and specimen — ${label}`} />
+        <GraspScene pose={v.pose} tomato={v.tomato} contact={v.contact} belt={v.belt} layout={layout} title={`Allegro Hand V5 Sense, conveyor and specimen — ${label}`} />
       </div>
 
       <div className="exp__data">

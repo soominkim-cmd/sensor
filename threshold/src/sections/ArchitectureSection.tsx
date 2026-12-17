@@ -8,7 +8,7 @@ import { project } from '../config/project';
 const LAYERS = [
   { name: 'Physical Layer', items: ['Lamp', 'Pressure Sensor', 'Control Board', 'LED Light'] },
   { name: 'Communication Layer', items: ['Hardware Adapter', 'Data Transmission', 'Sensor Input', 'Light Command'] },
-  { name: 'Digital Layer', items: ['Virtual H04 Manipulator', 'Grasp Simulation', 'Compression Simulation', 'Experiment Data'] },
+  { name: 'Digital Layer', items: ['Virtual Allegro Hand V5 Sense', 'Grasp Simulation', 'Compression Simulation', 'Experiment Data'] },
 ];
 
 const STATUS_TEXT = { planned: '사용 예정', 'in-progress': '구현 중', working: '작동 확인' } as const;

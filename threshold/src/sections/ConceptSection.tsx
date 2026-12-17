@@ -4,10 +4,10 @@ const KEYWORDS = [
   {
     en: 'Adaptability',
     ko: '적응성',
-    body: '물리적 대상의 감지와 인간형 로봇의 파지 동작을 연결합니다.',
+    body: '물리적 대상의 감지와 상용 로봇 핸드의 가상 파지 동작을 연결합니다.',
     chain: [
       ['Hardware', '조명의 원형 적재판과 압력 센서'],
-      ['Robot', '대향 엄지와 세 개의 관절형 손가락, 구형 파지 자세'],
+      ['Robot', 'Allegro Hand V5 Sense, 엄지 1개와 손가락 3개, 구형 파지 자세'],
       ['Software', 'Grasp'],
     ],
   },
@@ -17,7 +17,7 @@ const KEYWORDS = [
     body: '입력되는 힘의 차이를 접촉과 변형, 손상 상태의 시각적 변화로 전달합니다.',
     chain: [
       ['Hardware', '연속적인 상대 입력을 감지하는 압력 센서'],
-      ['Robot', '분절형 촉각 패드와 가상의 접촉 영역'],
+      ['Robot', '손끝 압력 센서 위치에 대응하는 가상의 접촉 영역'],
       ['Software', 'Compression'],
     ],
   },

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Conveyor } from './H04';
-import { H04Sprite as RobotMesh } from './H04Sprite';
+import { AllegroHand as RobotMesh } from './AllegroHand';
 import { Tomato } from '../graphics/Tomato';
 import { GRIP_CENTRE, R, LAYOUT_MOUNT, type WorkLayout, type HandPose, type RegionId, type RobotPose } from '../../robotics/h04';
 import type { P } from '../graphics/geom';

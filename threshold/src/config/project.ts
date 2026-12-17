@@ -22,7 +22,9 @@ export const project = {
   concept: '농업 로봇의 비손상 파지를 탐색하는 촉각 기반 가상 프로토타이핑 시스템.',
   meaning: '안정적인 파지와 물체의 손상 사이에 존재하는 힘의 임계점.',
   /** Robot model name. */
-  model: 'H04',
+  model: 'Allegro Hand V5 Sense',
+  /** Short label next to the wordmark in the Interface header. */
+  modelShort: 'Allegro',
   /** The midterm lamp's name — used only in the product evolution. */
   midtermName: 'OFFLOAD',
   software: 'Virtual Grasp Lab',

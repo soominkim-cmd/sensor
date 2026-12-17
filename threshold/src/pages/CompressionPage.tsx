@@ -30,7 +30,7 @@ export function CompressionPage() {
           seed={v.seed}
           squash={v.ruptured ? 0 : v.compress}
           forces={v.status === 'running' && !v.ruptured && v.response > 11}
-          title={`H04 hand and specimen — ${v.stage}`}
+          title={`Allegro Hand V5 Sense and specimen — ${v.stage}`}
         />
       </div>
 

@@ -849,3 +849,11 @@
 .h04-finger--back { opacity: 0.6; }
 .h04-pad { opacity: 0.7; transition: opacity 0.2s ease, filter 0.2s ease; }
 .h04-pad.is-contact { opacity: 1; filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.55)); }
+
+/* Allegro Hand V5 Sense — technical line work (silhouette > crease > hidden) */
+.allegro path { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
+.al-sil { stroke: var(--text-primary, #eceef1); stroke-width: 1.15px; opacity: 0.95; }
+.al-edge { stroke: var(--text-primary, #eceef1); stroke-width: 0.6px; opacity: 0.62; }
+.al-hid { stroke: var(--text-primary, #eceef1); stroke-width: 0.45px; opacity: 0.09; }
+.al-mount { stroke: var(--text-primary, #eceef1); stroke-width: 0.8px; opacity: 0.38; stroke-dasharray: 5 4; }
+.al-tip.is-contact { stroke: #fff; stroke-width: 1.6px; opacity: 1; filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.6)); }

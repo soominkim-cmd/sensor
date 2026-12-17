@@ -233,7 +233,7 @@ const LAYOUT_POSES: Record<WorkLayout, PoseSet> = {
     stow: () => ({ wrist: [930, 21], handRot: -6, hand: handPose(0.3) }),
   },
   top: {
-    idle: () => ({ wrist: [480, -277], handRot: -4, hand: handPose(0) }),
+    idle: () => ({ wrist: [480, -380], handRot: -4, hand: handPose(0) }),
     approach: () => ({ wrist: [330, 33], handRot: 0, hand: handPose(0.05) }),
     return: () => ({ wrist: [400, -127], handRot: 0, hand: handPose(0) }),
     transferMid: () => ({ wrist: [380, 33], handRot: -4, hand: handPose(1) }),
